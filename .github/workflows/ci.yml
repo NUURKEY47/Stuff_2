@@ -27,5 +27,8 @@ jobs:
         env:
           DATABASE_URL: "postgresql://user:password@localhost:5432/test_db"
 
+      - name: List files in cloud runner
+        run: ls -la
+
       - name: Test Docker image build
         run: docker build -t do-stuff-api .
