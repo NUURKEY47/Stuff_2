@@ -1,4 +1,4 @@
-name: CI Build & Container Test
+name: CI Build & Database Migration Test
 
 on:
   push:
@@ -9,6 +9,23 @@ on:
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
+
+    # Service containers to run alongside the job
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_password
+          POSTGRES_DB: test_db
+        ports:
+          - 5432:5432
+        # Wait until PostgreSQL is healthy and accepting connections
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
     steps:
       - name: Check out repository code
@@ -24,11 +41,11 @@ jobs:
 
       - name: Generate Prisma client
         run: npx prisma generate
-        env:
-          DATABASE_URL: "postgresql://user:password@localhost:5432/test_db"
 
-      - name: List files in cloud runner
-        run: ls -la
+      - name: Run Prisma database migrations against test container
+        run: npx prisma migrate deploy
+        env:
+          DATABASE_URL: "postgresql://test_user:test_password@localhost:5432/test_db"
 
       - name: Test Docker image build
         run: docker build -t do-stuff-api .
